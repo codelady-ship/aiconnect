@@ -26,9 +26,11 @@ const HEBREW_PREFIXES = /^[והבלמשכ](?=[֐-׿]{3,})/u;
 // Words as the index stores them: lower case, accents removed, an English plural reduced to its singular,
 // and in Hebrew the word with and without its one letter prefix (ה, ו, ב, ל, מ, ש, כ).
 // The Turkish "ı" is a letter without an accent to remove, and its capital "I" becomes "i", so it is stored as "i".
+// The Azerbaijani "ə" is such a letter too. People type "e" for it, so it is stored as "e".
 /** @param {string} text @returns {string[]} */
 export function tokenize(text) {
-  const plain = String(text).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replaceAll('ı', 'i');
+  const plain = String(text).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
+    .replaceAll('ı', 'i').replaceAll('ə', 'e');
   const words = plain.match(/[\p{L}\p{N}]+/gu) ?? [];
   return words.flatMap((word) => {
     if (STOP_WORDS.has(word) || word.length < 2) {
