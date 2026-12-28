@@ -51,3 +51,12 @@ test('the answer is closed to the browser\'s translator while it streams, and op
   assert.match(draw(text, false, true), /^<div class="aic-answer" translate="no">/);
   assert.doesNotMatch(draw(text), /translate=/);
 });
+
+test('an address may break after each slash, bare or as the label of its own link, and other links stay', () => {
+  const label = 'tensorpass.app/<wbr/>docs/<wbr/>providers/<wbr/>tensorpass</a>';
+  const address = 'https://tensorpass.app/docs/providers/tensorpass';
+  assert.ok(draw(`See ${address}`).includes(`>${label}`));
+  assert.ok(draw(`[${address}](${address})`).includes(`>https://${label}`));
+  assert.ok(draw('[and/or](https://tensorpass.app/docs)').includes('>and/or</a>'));
+  assert.ok(draw('https://tensorpass.app').includes('>tensorpass.app</a>'));
+});

@@ -5,13 +5,38 @@
 // another script are drawn in a <bdi>, which isolates them with no invisible character in the text a visitor copies.
 // So are the phone numbers and the amounts written with spaces that numberOrder.ts finds in the runs.
 // Emphasised words that hold Arabic letters are marked, so the styles draw them upright and heavier.
+// An address may break after each slash of its path, where Chrome cut it inside a word, as in "tensor" and "pass".
 
+import { Fragment } from 'react';
 import type { ReactNode } from 'react';
 import { onSite } from './answerInline.ts';
 import type { InlineRun } from './answerInline.ts';
 import { hasArabicLetters } from './arabicLetters.ts';
 import { numbersApart } from './numberOrder.ts';
 import { runsText } from './textDirection.ts';
+
+const WHOLE_ADDRESS = /^https?:\/\/\S+$/i;
+// An address cut after each slash of its path, the two slashes of its scheme kept with its host.
+const ADDRESS_PARTS = /^https?:\/\/[^/]*\/?|[^/]*\/|[^/]+$/gi;
+
+// The text of an address with a <wbr> after each slash: a place to break that adds no character to a copied address.
+function AddressText({ text }: { text: string }) {
+  const parts = text.match(ADDRESS_PARTS) ?? [text];
+  return <>{parts.map((part, index) => <Fragment key={index}>{index > 0 ? <wbr /> : null}{part}</Fragment>)}</>;
+}
+
+// The words of a link. An answer may label a link with its whole address, which breaks as a bare one does.
+function LinkRuns({ runs, address }: { runs: InlineRun[]; address: boolean }) {
+  return (
+    <>
+      {runs.map((run, index) => (
+        run.kind === 'text' && !run.isolated && (address || WHOLE_ADDRESS.test(run.text))
+          ? <AddressText key={index} text={run.text} />
+          : <Run key={index} run={run} />
+      ))}
+    </>
+  );
+}
 
 function Run({ run }: { run: InlineRun }) {
   switch (run.kind) {
@@ -34,7 +59,7 @@ function Run({ run }: { run: InlineRun }) {
           target={external ? '_blank' : undefined}
           rel={external ? 'noreferrer' : undefined}
         >
-          <RunList runs={run.runs} />
+          <LinkRuns runs={run.runs} address={run.address === true} />
         </a>
       );
     }
